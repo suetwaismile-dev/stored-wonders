@@ -1,0 +1,4 @@
+{
+  "說明": "fields 裡的欄位會被加密，只有在網頁上輸入密碼才看得到。想多鎖或少鎖，改這個清單後重跑 node tools/lock.mjs。",
+  "fields": ["notes", "context"]
+}

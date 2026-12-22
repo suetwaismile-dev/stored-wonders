@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>珍奇櫃・加密私人欄位</title>
+<style>
+:root{color-scheme:light dark;--yellow:#ffd400;--black:#0b0b0b;--paper:#f6f5f1;
+  --bg:light-dark(var(--paper),var(--black));--ink:light-dark(var(--black),#f1f0ea);--mute:light-dark(#55554f,#a3a29a);
+  --line:light-dark(var(--black),#4a4a45);--card:light-dark(#fff,#161615);--band:light-dark(var(--black),var(--yellow));
+  --title:light-dark(var(--yellow),var(--black));--bandInk:light-dark(#f1f0ea,var(--black))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{background:var(--band);color:var(--bandInk);padding:28px 20px}
+header h1{margin:0;color:var(--title);font-size:clamp(28px,5vw,40px);font-weight:900;line-height:1.1}
+header p{margin:8px 0 0}
+main{max-width:640px;margin:0 auto;padding:24px 20px 60px}
+ol{padding-left:1.4em;margin:0}
+li{margin:0 0 22px}
+label{display:block;font-weight:700;margin-bottom:6px}
+input[type=password],input[type=file]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:0;background:var(--card);color:var(--ink)}
+input[type=password]{margin-bottom:8px}
+button{min-height:44px;padding:8px 20px;border:1.5px solid var(--line);border-radius:0;background:var(--yellow);color:var(--black);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+#msg{min-height:1.6em;margin:14px 0 0;font-weight:700}
+#msg.err{color:light-dark(#b00020,#ff8a8a)}
+#out{display:none;border:1.5px solid var(--line);background:var(--card);padding:16px;margin-top:14px}
+#out a{display:inline-block;margin:6px 12px 6px 0;padding:8px 14px;border:1.5px solid var(--line);color:var(--ink);font-weight:700;text-decoration:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>加密私人欄位</h1>
+  <p>這個頁面只在你的電腦上運作，檔案和密碼都不會送到任何地方。</p>
+</header>
+<main>
+  <form id="f">
+  <ol>
+    <li>
+      <label for="file">選完整資料檔</label>
+      <input id="file" type="file" accept=".json,application/json">
+      <p class="hint">在 stored-wonders-private 資料夾裡，叫 items.json。</p>
+    </li>
+    <li>
+      <label for="pw1">設密碼（至少 10 個字元）</label>
+      <input id="pw1" type="password" autocomplete="new-password" aria-label="密碼">
+      <input id="pw2" type="password" autocomplete="new-password" aria-label="再輸入一次密碼" placeholder="再輸入一次">
+      <p class="hint">密碼記好，忘了就打不開，只能用新密碼重做一次。</p>
+    </li>
+    <li>
+      <button type="submit" id="go">產生檔案</button>
+      <p id="msg" role="status"></p>
+      <div id="out">
+        <p>下載這兩個檔案，放進 stored-wonders 資料夾裡的 data 資料夾，取代舊的：</p>
+        <a id="dlLocked" download="locked.json">下載 locked.json</a>
+        <a id="dlItems" download="items.json">下載 items.json</a>
+      </div>
+    </li>
+  </ol>
+  </form>
+</main>
+<script>
+{
+// 要上鎖的欄位，和 tools/lock.json 一致；改了那邊也要改這裡
+const LOCKED = ['notes', 'context'];
+const ITER = 310000;
+const $ = id => document.getElementById(id);
+const b64 = u => { let s = ''; for (const x of new Uint8Array(u)) s += String.fromCharCode(x); return btoa(s); };
+
+// 跟 tools/lock.mjs 產生一樣格式的 locked.json 和公開版 items.json
+async function encryptItems(full, fields, pw) {
+  const pub = full.map(b => Object.fromEntries(Object.entries(b).filter(([k]) => !fields.includes(k))));
+  const secret = Object.fromEntries(full.map(b => [b.id, Object.fromEntries(fields.filter(k => k in b).map(k => [k, b[k]]))]));
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(secret)));
+  return {
+    items: '[\n' + pub.map(b => JSON.stringify(b)).join(',\n') + '\n]\n',
+    locked: JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, alg: 'AES-GCM', fields, salt: b64(salt), iv: b64(iv), data: b64(data) }) + '\n'
+  };
+}
+globalThis.encryptItems = encryptItems;
+
+const say = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
+let urls = [];
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('out').style.display = 'none';
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const file = $('file').files[0], pw = $('pw1').value;
+  if (!file) return say('先選 items.json。', true);
+  if (pw.length < 10) return say('密碼至少 10 個字元。', true);
+  if (pw !== $('pw2').value) return say('兩次密碼不一樣。', true);
+  if (!globalThis.crypto?.subtle) return say('這個瀏覽器不能加密，請改用 Chrome、Edge 或 Safari 打開。', true);
+  let full;
+  try { full = JSON.parse(await file.text()); if (!Array.isArray(full) || !full[0]?.id) throw 0; }
+  catch { return say('這個檔案不是珍奇櫃的完整資料，請選 stored-wonders-private 裡的 items.json。', true); }
+  if (!full.some(b => LOCKED.some(k => k in b))) return say('這個檔案裡沒有私人欄位，可能選到了公開版。請選 stored-wonders-private 裡的 items.json。', true);
+  $('go').disabled = true; say('加密中…');
+  try {
+    const r = await encryptItems(full, LOCKED, pw);
+    const link = (id, text) => { const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })); urls.push(u); $(id).href = u; };
+    link('dlLocked', r.locked); link('dlItems', r.items);
+    $('pw1').value = ''; $('pw2').value = '';
+    say(`完成：${full.length} 件作品，上鎖欄位是備註和提起的情境。`);
+    $('out').style.display = 'block';
+  } catch { say('加密失敗，請再試一次。', true); }
+  $('go').disabled = false;
+});
+}
+</script>
+</body>
+</html>
