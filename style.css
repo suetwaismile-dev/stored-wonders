@@ -54,7 +54,7 @@ h1{font:900 clamp(36px,6vw,56px)/1.02 var(--sans);margin:0;color:var(--title);le
 .cover.md{width:120px;height:176px;padding:12px 10px 10px 16px}
 .cover.lg{width:132px;height:194px;padding:14px 12px 12px 18px;flex:none}
 .cover.sm{width:52px;height:76px;padding:6px 5px 6px 9px}
-.cover:has(img){padding:0}
+.cover.cover:has(img){padding:0}
 .cover svg{width:44px;height:46px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square;margin-bottom:auto}
 .cover b{font:900 17px/1.2 var(--sans);margin-top:8px}
 .cover b.lat{font:600 13px/1.2 var(--sans)}
