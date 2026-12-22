@@ -2,7 +2,7 @@
 用法：python3 tools/sheet-to-json.py 珍藏清單.xlsx ../stored-wonders-private/items.json
 （輸出的是含私人欄位的完整資料，放在 repo 外面；再用 node tools/lock.mjs 產生公開版和加密檔）
 欄位按表頭名稱對應，不按位置；書、電影、動漫三頁都會讀。
-編號照每頁的行序（b01 是書的第一行），新作品請加在每頁最下面，不然編號和封面會對不上。"""
+編號看每頁的「編號」欄（b=書、m=電影、a=動漫），跟著作品走，怎麼排序都不會亂；新作品沒填編號時會自動接著編，並提醒你填回 Sheet。"""
 import sys, os, json, datetime, openpyxl
 
 SHEETS = {'書': ('書', 'b'), '電影': ('電影', 'm'), '動漫': ('動漫', 'a')}
@@ -15,6 +15,7 @@ HEAD = {
   '推薦原因': 'why', '推薦章節': 'parts', '推薦片段': 'parts', '推薦集數': 'parts',
   '主題': 'topic', '狀態': 'status', '鏈接': 'link', '備註': 'notes', '提起的情境': 'context',
   '加入日期': 'added', '我的評分': 'myRating', '我的短評': 'myReview', '分享': 'share', '推薦語': 'blurb',
+  '完成日期': 'done', '編號': 'sid',
 }
 # 動漫頁「推薦原因」那欄沒有表頭，照位置補上（第 7 欄）
 NOHEAD = {7: 'why'}
@@ -34,13 +35,23 @@ for name, (kind, pre) in SHEETS.items():
     ws = wb[name]
     rows = list(ws.iter_rows(values_only=True))
     heads = [HEAD.get((h or '').strip(), NOHEAD.get(i + 1)) for i, h in enumerate(rows[0])]
-    n = 0
+    sheet_items = []
     for r in rows[1:]:
         if not r or not r[0]: continue
-        n += 1
-        it = {'id': f'{pre}{n:02d}', 'kind': kind}
+        it = {'kind': kind}
         for k, v in zip(heads, r):
             if k: it[k] = val(v)
+        sheet_items.append(it)
+    # 編號固定跟著作品走（Sheet 的「編號」欄）；沒填的自動接著編，並提醒你填回 Sheet
+    used = {str(it.get('sid', '')).strip() for it in sheet_items if str(it.get('sid', '')).strip()}
+    nxt = max([int(u[1:]) for u in used if u[1:].isdigit()] + [0]) + 1
+    for it in sheet_items:
+        sid = str(it.pop('sid', '') or '').strip()
+        if not sid:
+            while f'{pre}{nxt:02d}' in used: nxt += 1
+            sid = f'{pre}{nxt:02d}'; used.add(sid)
+            print(f'提醒：「{name}」頁的《{str(it["title"])[:20]}》沒有編號，暫時給了 {sid}，請把 {sid} 填回 Sheet 的「編號」欄。')
+        it = {'id': sid, **it}
         share = it.get('share', False)
         it['share'] = share is True or str(share).upper() == 'TRUE'
         it.setdefault('blurb', '')

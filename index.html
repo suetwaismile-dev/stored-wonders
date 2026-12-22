@@ -15,7 +15,8 @@
   <div class="wrap">
     <h1>珍奇櫃<span class="en">Stored Wonders</span></h1>
     <p class="sum" id="sum">載入中…</p>
-    <div class="scroll shelfbox"><div class="shelf" id="shelf" aria-label="書架"></div></div>
+    <div class="scroll shelfbox" id="shelfBox"><div class="shelf" id="shelf" aria-label="書架"></div></div>
+    <div class="pickbar" id="pickBar" hidden><p class="picktitle" id="pickTitle" role="status"></p></div>
   </div>
 </header>
 
@@ -25,6 +26,7 @@
     <div class="chips" id="kindChips" role="group" aria-label="按類別篩選"></div>
     <div class="chips" id="stChips" role="group" aria-label="按狀態篩選"></div>
     <div class="chips" id="dirChips" role="group" aria-label="按方向篩選"></div>
+    <button class="pickbtn" id="pickBtn">今天看什麼</button>
     <button class="lockbtn" id="lockBtn" aria-pressed="false" hidden>解鎖私人欄位</button>
   </div>
   <p class="count" id="count"></p>
@@ -43,12 +45,28 @@
   </div>
   <p class="why" id="dWhy"></p>
   <dl id="dBody"></dl>
+  <div class="rel" id="dRel"></div>
+</dialog>
+
+<dialog id="pickRes" class="pickres" aria-labelledby="resTitle">
+  <button class="x" id="resClose" aria-label="放回書架">×</button>
+  <p class="reshead">今天看這件</p>
+  <div class="resbody">
+    <div class="rescover" id="resCover"></div>
+    <div class="restext">
+      <p class="ddir" id="resKind"></p>
+      <h2 id="resTitle"></h2>
+      <p class="dsub" id="resSub"></p>
+      <p class="reswhy" id="resWhy"></p>
+    </div>
+  </div>
+  <div class="resbtns"><button id="resOpen" class="go">打開這件</button><button id="resAgain">再抽一次</button><button id="resBack">放回書架</button></div>
 </dialog>
 
 <dialog id="lockDlg" class="lockdlg" aria-labelledby="lockTitle">
   <form id="lockForm">
     <h2 id="lockTitle">解鎖私人欄位</h2>
-    <p>輸入你的密碼，就能看到備註和提起的情境。密碼只在這個瀏覽器裡使用，不會送出去。</p>
+    <p>輸入你的密碼，就能看到<span id="lockWhat">備註和提起的情境</span>。密碼只在這個瀏覽器裡使用，不會送出去。</p>
     <input id="pw" type="password" autocomplete="current-password" aria-label="密碼">
     <p class="pwmsg" id="pwMsg" role="status"></p>
     <div class="row"><button type="submit">解鎖</button><button type="button" id="lockCancel">取消</button></div>

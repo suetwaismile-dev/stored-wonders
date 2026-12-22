@@ -18,6 +18,7 @@ main{max-width:640px;margin:0 auto;padding:24px 20px 60px}
 ol{padding-left:1.4em;margin:0}
 li{margin:0 0 22px}
 label{display:block;font-weight:700;margin-bottom:6px}
+input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin-right:6px;accent-color:var(--yellow)}
 input[type=password],input[type=file]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:0;background:var(--card);color:var(--ink)}
 input[type=password]{margin-bottom:8px}
 button{min-height:44px;padding:8px 20px;border:1.5px solid var(--line);border-radius:0;background:var(--yellow);color:var(--black);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
@@ -48,6 +49,10 @@ button:disabled{opacity:.5;cursor:default}
       <input id="pw1" type="password" autocomplete="new-password" aria-label="密碼">
       <input id="pw2" type="password" autocomplete="new-password" aria-label="再輸入一次密碼" placeholder="再輸入一次">
       <p class="hint">密碼記好，忘了就打不開，只能用新密碼重做一次。</p>
+    </li>
+    <li>
+      <label><input type="checkbox" id="lockRev"> 也鎖住「我的短評」</label>
+      <p class="hint">備註和提起的情境一定會鎖。勾了這格，你寫的短評也要輸入密碼才看得到。</p>
     </li>
     <li>
       <button type="submit" id="go">產生檔案</button>
@@ -101,11 +106,12 @@ $('f').addEventListener('submit', async e => {
   if (!full.some(b => LOCKED.some(k => k in b))) return say('這個檔案裡沒有私人欄位，可能選到了公開版。請選 stored-wonders-private 裡的 items.json。', true);
   $('go').disabled = true; say('加密中…');
   try {
-    const r = await encryptItems(full, LOCKED, pw);
+    const fields = $('lockRev').checked ? [...LOCKED, 'myReview'] : LOCKED;
+    const r = await encryptItems(full, fields, pw);
     const link = (id, text) => { const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })); urls.push(u); $(id).href = u; };
     link('dlLocked', r.locked); link('dlItems', r.items);
     $('pw1').value = ''; $('pw2').value = '';
-    say(`完成：${full.length} 件作品，上鎖欄位是備註和提起的情境。`);
+    say(`完成：${full.length} 件作品，上鎖欄位是備註、提起的情境${fields.includes('myReview') ? '和我的短評' : ''}。`);
     $('out').style.display = 'block';
   } catch { say('加密失敗，請再試一次。', true); }
   $('go').disabled = false;
