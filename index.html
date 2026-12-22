@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>珍奇櫃 Stored Wonders</title>
+<meta name="claude:search" content="一個個人收藏網站，把想讀的書、想看的電影和動漫按閱讀方向分組，以書架上一排封面的樣子展示，黑黃配色、方角細框。可以搜尋，按類別、狀態或方向篩選，點開每件作品看推薦原因、推薦章節或集數、版本、備註和鏈接。像一個私人的珍奇櫃或閱讀觀影清單。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>珍奇櫃<span class="en">Stored Wonders</span></h1>
+    <p class="sum" id="sum">載入中…</p>
+    <div class="scroll shelfbox"><div class="shelf" id="shelf" aria-label="書架"></div></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜尋名稱、作者、主題、推薦原因" aria-label="搜尋" autocomplete="off">
+    <div class="chips" id="kindChips" role="group" aria-label="按類別篩選"></div>
+    <div class="chips" id="stChips" role="group" aria-label="按狀態篩選"></div>
+    <div class="chips" id="dirChips" role="group" aria-label="按方向篩選"></div>
+    <button class="lockbtn" id="lockBtn" aria-pressed="false" hidden>解鎖私人欄位</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div id="list"></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dhead">
+    <div id="dCover" class="dcover"></div>
+    <div class="dtext">
+      <p class="ddir" id="dDir"></p>
+      <h2 id="dTitle"></h2>
+      <p class="dsub" id="dSub"></p>
+    </div>
+    <button class="x" id="dClose" aria-label="關閉">×</button>
+  </div>
+  <p class="why" id="dWhy"></p>
+  <dl id="dBody"></dl>
+</dialog>
+
+<dialog id="lockDlg" class="lockdlg" aria-labelledby="lockTitle">
+  <form id="lockForm">
+    <h2 id="lockTitle">解鎖私人欄位</h2>
+    <p>輸入你的密碼，就能看到備註和提起的情境。密碼只在這個瀏覽器裡使用，不會送出去。</p>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="密碼">
+    <p class="pwmsg" id="pwMsg" role="status"></p>
+    <div class="row"><button type="submit">解鎖</button><button type="button" id="lockCancel">取消</button></div>
+  </form>
+</dialog>
+
+<footer class="wrap foot">資料來自「珍藏清單」Sheet，存在 data/items.json；分組在 data/directions.json。</footer>
+<script src="app.js"></script>
+</body>
+</html>
