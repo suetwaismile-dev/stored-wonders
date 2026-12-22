@@ -1,8 +1,9 @@
 """把「珍藏清單」Sheet 下載的 .xlsx 轉成 data/items.json。
 用法：python3 tools/sheet-to-json.py 珍藏清單.xlsx ../stored-wonders-private/items.json
 （輸出的是含私人欄位的完整資料，放在 repo 外面；再用 node tools/lock.mjs 產生公開版和加密檔）
-欄位按表頭名稱對應，不按位置；書、電影、動漫三頁都會讀。"""
-import sys, json, datetime, openpyxl
+欄位按表頭名稱對應，不按位置；書、電影、動漫三頁都會讀。
+編號照每頁的行序（b01 是書的第一行），新作品請加在每頁最下面，不然編號和封面會對不上。"""
+import sys, os, json, datetime, openpyxl
 
 SHEETS = {'書': ('書', 'b'), '電影': ('電影', 'm'), '動漫': ('動漫', 'a')}
 # 表頭 → 資料欄位（同一欄位在不同分頁可能叫不同名字）
@@ -25,6 +26,8 @@ def val(v):
     if isinstance(v, float) and v.is_integer(): return int(v)
     return v if isinstance(v, (int, float)) else str(v).strip()
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+COVER_DIRS = [os.path.join(HERE, 'covers'), os.path.join(HERE, '..', 'covers')]
 wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
 items = []
 for name, (kind, pre) in SHEETS.items():
@@ -41,7 +44,8 @@ for name, (kind, pre) in SHEETS.items():
         share = it.get('share', False)
         it['share'] = share is True or str(share).upper() == 'TRUE'
         it.setdefault('blurb', '')
-        it.setdefault('cover', '')
+        # 有封面圖（covers/編號.jpg）就填上路徑，沒有就留空，網站會用設計封面
+        it['cover'] = next((f'covers/{it["id"]}.jpg' for d in COVER_DIRS if os.path.exists(os.path.join(d, f'{it["id"]}.jpg'))), '')
         items.append(it)
 with open(sys.argv[2], 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(i, ensure_ascii=False) for i in items) + '\n]\n')
